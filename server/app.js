@@ -24,6 +24,7 @@ import pharmacyRoutes from "./routes/pharmacyRoutes.js";
 import diagnosticRoutes from "./routes/diagnosticRoutes.js";
 import emergencyRoutes from "./routes/emergencyRoutes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorMiddleware.js";
+import AppError from "./utils/AppError.js";
 import { apiLimiter } from "./middleware/rateLimiters.js";
 import { rzpWebhookHandler } from "./controllers/razorpayController.js";
 
@@ -52,26 +53,49 @@ const createApp = () => {
   });
 
   // Security hardening: Strict CORS origin validation
-  const allowedOrigins = [
+  //
+  // CLIENT_URL may list several frontends separated by commas; the canonical
+  // production origin and the local dev origins are always allowed.
+  const explicitOrigins = [
     env.clientUrl,
     "https://hospital-management-system-nine-gilt.vercel.app",
+    "https://hospital-management-system-blond-sigma.vercel.app",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-  ].filter(Boolean);
+  ]
+    .flatMap((value) => String(value).split(","))
+    .map((value) => value.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+  // Vercel issues a fresh subdomain for every deployment and preview branch
+  // (hospital-management-system-<random|git-branch>-<scope>.vercel.app), so any
+  // deployment of this project is accepted instead of hard-coding each URL.
+  const isProjectDeployment = (origin) => {
+    try {
+      const { protocol, hostname } = new URL(origin);
+      return protocol === "https:" && /^hospital-management-system-[a-z0-9-]+\.vercel\.app$/.test(hostname);
+    } catch {
+      return false;
+    }
+  };
+
+  const isAllowedOrigin = (origin) => {
+    if (explicitOrigins.includes(origin)) return true;
+    if (isProjectDeployment(origin)) return true;
+    // Allow localhost with any port in development
+    if (env.isDevelopment && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+    return false;
+  };
 
   const corsOptions = {
     origin: (origin, callback) => {
       // Allow requests with no origin (like mobile apps, curl, or same-origin/supertest)
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || isAllowedOrigin(origin)) {
         return callback(null, true);
       }
-      // Allow localhost with any port in development
-      if (env.isDevelopment && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error("CORS policy: Access denied for this origin."), false);
+      return callback(new AppError("CORS policy: Access denied for this origin.", 403), false);
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],

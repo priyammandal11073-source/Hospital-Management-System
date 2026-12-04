@@ -198,6 +198,46 @@ describe("POST /api/patient-auth endpoints (validation & fail-closed)", () => {
   });
 });
 
+describe("CORS origin allow-list", () => {
+  const probe = (origin) => {
+    const req = request(app).get("/api/does-not-exist");
+    if (origin) req.set("Origin", origin);
+    return req;
+  };
+
+  it("accepts the canonical production frontend origin", async () => {
+    const res = await probe("https://hospital-management-system-nine-gilt.vercel.app");
+
+    expect(res.status).toBe(404);
+    expect(res.headers["access-control-allow-origin"]).toBe(
+      "https://hospital-management-system-nine-gilt.vercel.app"
+    );
+  });
+
+  it("accepts any deployment subdomain of this Vercel project", async () => {
+    const res = await probe("https://hospital-management-system-blond-sigma.vercel.app");
+
+    expect(res.status).toBe(404);
+    expect(res.headers["access-control-allow-origin"]).toBe(
+      "https://hospital-management-system-blond-sigma.vercel.app"
+    );
+  });
+
+  it("rejects an unknown origin with a 403 instead of an unhandled 500", async () => {
+    const res = await probe("https://evil.example.com");
+
+    expect(res.status).toBe(403);
+    expect(res.body.success).toBe(false);
+    expect(res.body.message).toContain("CORS policy: Access denied for this origin.");
+  });
+
+  it("allows origin-less requests (mobile, curl, same-origin tooling)", async () => {
+    const res = await probe(null);
+
+    expect(res.status).toBe(404);
+  });
+});
+
 describe("POST /api/razorpay authorization & security", () => {
   it("rejects unauthenticated create-order requests with 401", async () => {
     const res = await request(app)
