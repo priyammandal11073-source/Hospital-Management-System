@@ -5,7 +5,7 @@ import { useLocation } from "react-router-dom";
  * Route-to-Page-Title mapping for all 8 hospital departments and patient portals.
  */
 const ROUTE_TITLES = {
-  "/": "Portal Gateway",
+  "/": "Hospital Management Platform",
   "/login": "Sign In — Staff Portals",
   "/dashboard": "Clinical & Operational Overview",
   "/patients": "Patient Registry & Directory",
