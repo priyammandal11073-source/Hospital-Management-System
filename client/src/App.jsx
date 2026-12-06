@@ -74,6 +74,7 @@ const PatientNotificationsPage = lazy(() => import("./pages/patient/PatientNotif
 const TelemedicinePage = lazy(() => import("./pages/patient/TelemedicinePage.jsx"));
 const TeleconsultRoom = lazy(() => import("./pages/TeleconsultRoom.jsx"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"));
+const LandingPage = lazy(() => import("./landing/LandingPage.jsx"));
 const WardMapPage = lazy(() => import("./pages/WardMapPage.jsx"));
 const ExecutiveDashboard = lazy(() => import("./pages/admin/ExecutiveDashboard.jsx"));
 const PharmacistVerificationWorkbench = lazy(() => import("./pages/pharmacy/PharmacistVerificationWorkbench.jsx"));
@@ -168,7 +169,8 @@ function App() {
         <Route path="/pay/:billingId" element={<PaymentPage />} />
         <Route path="/teleconsult/:joinCode" element={<TeleconsultRoom />} />
         <Route path="/teleconsult" element={<Navigate to="/doctor/telemedicine" replace />} />
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        {/* Public landing page */}
+        <Route path="/" element={<LandingPage />} />
 
         {/* Patient branch — separate from staff, uses PatientAuthContext */}
         <Route element={<PatientProtectedRoute />}>
